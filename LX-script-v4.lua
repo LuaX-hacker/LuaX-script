@@ -611,7 +611,209 @@ end
 
 
 --==================================================
--- 11. INICIALIZAÇÃO
+-- 11. SISTEMA DE COMPONENTES
+--==================================================
+
+local Components = {}
+
+function Components:CreateLabel(parent, text, height, color, fontSize)
+    local label = LXH:Create("TextLabel", {
+        Size = UDim2.new(1, 0, 0, height or 30),
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = color or LXH.Colors.Text,
+        TextSize = fontSize or 14,
+        Font = Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextWrapped = true
+    }, parent)
+
+    return label
+end
+
+function Components:CreateSection(parent, title)
+    local section = LXH:Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 38),
+        BackgroundTransparency = 1
+    }, parent)
+
+    Components:CreateLabel(
+        section,
+        title,
+        30,
+        LXH:GetAccent(),
+        15
+    )
+
+    return section
+end
+
+function Components:CreateCard(parent, height)
+    local card = LXH:Create("Frame", {
+        Size = UDim2.new(1, 0, 0, height or 80),
+        BackgroundColor3 = LXH.Colors.Panel,
+        BorderSizePixel = 0
+    }, parent)
+
+    LXH:Round(card, 8)
+    LXH:Outline(card, LXH.Colors.Border, 0.5)
+
+    return card
+end
+
+function Components:CreateButton(parent, text, callback)
+    local button = LXH:Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 38),
+        BackgroundColor3 = LXH:GetAccent(),
+        BorderSizePixel = 0,
+        Text = text,
+        TextColor3 = LXH.Colors.Text,
+        TextSize = 13,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false
+    }, parent)
+
+    LXH:Round(button, 7)
+
+    LXH.Events:Connect(button.MouseButton1Click, function()
+        LXH:SafeCall(callback)
+    end)
+
+    LXH.Events:Connect(button.MouseEnter, function()
+        LXH:Tween(button, {
+            BackgroundColor3 = LXH.Colors.Hover
+        }, 0.12)
+    end)
+
+    LXH.Events:Connect(button.MouseLeave, function()
+        LXH:Tween(button, {
+            BackgroundColor3 = LXH:GetAccent()
+        }, 0.12)
+    end)
+
+    return button
+end
+
+LXH.Components = Components
+
+--==================================================
+-- 12. PÁGINA HOME
+--==================================================
+
+local Home = {}
+
+function Home:Build()
+    local tab = LXH.Interface.Tabs.Home
+
+    if not tab then
+        warn("[LXH] Aba Home não encontrada.")
+        return false
+    end
+
+    local page = tab.Page
+
+    -- Cabeçalho
+
+    Components:CreateSection(page, "INÍCIO")
+
+    Components:CreateLabel(
+        page,
+        "Bem-vindo ao LuaX Hub.",
+        32,
+        LXH.Colors.Text,
+        20
+    )
+
+    Components:CreateLabel(
+        page,
+        "Uma interface modular desenvolvida por LuaX.",
+        35,
+        LXH.Colors.Muted,
+        12
+    )
+
+    -- Cartão de versão
+
+    Components:CreateSection(page, "INFORMAÇÕES")
+
+    local versionCard = Components:CreateCard(page, 75)
+
+    Components:CreateLabel(
+        versionCard,
+        "VERSÃO",
+        22,
+        LXH.Colors.Muted,
+        11
+    ).Position = UDim2.fromOffset(12, 9)
+
+    Components:CreateLabel(
+        versionCard,
+        "LuaX Hub v" .. LXH.Version,
+        28,
+        LXH.Colors.Text,
+        16
+    ).Position = UDim2.fromOffset(12, 34)
+
+    -- Cartão do desenvolvedor
+
+    local authorCard = Components:CreateCard(page, 65)
+
+    Components:CreateLabel(
+        authorCard,
+        "DESENVOLVEDOR",
+        22,
+        LXH.Colors.Muted,
+        11
+    ).Position = UDim2.fromOffset(12, 6)
+
+    Components:CreateLabel(
+        authorCard,
+        LXH.Author,
+        25,
+        LXH.Colors.Text,
+        15
+    ).Position = UDim2.fromOffset(12, 31)
+
+    -- Estado do sistema
+
+    Components:CreateSection(page, "SISTEMA")
+
+    local statusCard = Components:CreateCard(page, 55)
+
+    Components:CreateLabel(
+        statusCard,
+        "●  Core inicializado",
+        30,
+        LXH.Accents.Green,
+        13
+    ).Position = UDim2.fromOffset(12, 12)
+
+    -- Botão de teste
+
+    Components:CreateSection(page, "TESTE")
+
+    Components:CreateButton(
+        page,
+        "Testar interface",
+        function()
+            print("[LXH] Interface funcionando corretamente.")
+        end
+    )
+
+    return true
+end
+
+LXH.Home = Home
+
+--==================================================
+-- 13. CONSTRUÇÃO DA HOME
+--==================================================
+
+Home:Build()
+
+
+--==================================================
+-- 14. INICIALIZAÇÃO
 --==================================================
 
 LXH.State.Initialized = true

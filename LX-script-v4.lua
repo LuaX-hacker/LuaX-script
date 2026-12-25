@@ -314,8 +314,304 @@ function LXH:Shutdown()
     print("[LXH] LuaX Hub encerrado.")
 end
 
+
 --==================================================
--- 8. INICIALIZAÇÃO
+-- 8. SISTEMA DE INTERFACE
+--==================================================
+
+local Interface = {}
+
+Interface.Tabs = {}
+Interface.CurrentTab = nil
+
+function Interface:Build()
+    if LXH.State.Destroyed then
+        return false
+    end
+
+    local playerGui = LXH.PlayerGui
+
+    -- ScreenGui
+
+    local screenGui = LXH:Create("ScreenGui", {
+        Name = "LuaXHub",
+        ResetOnSpawn = false,
+        IgnoreGuiInset = false,
+        DisplayOrder = 100,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    }, playerGui)
+
+    if not screenGui then
+        return false
+    end
+
+    LXH.Gui = screenGui
+
+    -- Janela principal
+
+    local main = LXH:Create("Frame", {
+        Name = "Main",
+        Size = UDim2.fromOffset(540, 380),
+        Position = UDim2.new(0.5, -270, 0.5, -190),
+        BackgroundColor3 = LXH.Colors.Background,
+        BorderSizePixel = 0,
+        ClipsDescendants = true
+    }, screenGui)
+
+    LXH:Round(main, 10)
+    LXH:Outline(main)
+
+    Interface.Main = main
+
+    -- Barra superior
+
+    local topbar = LXH:Create("Frame", {
+        Name = "Topbar",
+        Size = UDim2.new(1, 0, 0, 48),
+        BackgroundColor3 = LXH.Colors.Panel,
+        BorderSizePixel = 0
+    }, main)
+
+    Interface.Topbar = topbar
+
+    local title = LXH:Create("TextLabel", {
+        Name = "Title",
+        Size = UDim2.new(1, -110, 1, 0),
+        Position = UDim2.fromOffset(16, 0),
+        BackgroundTransparency = 1,
+        Text = "LuaX Hub",
+        TextColor3 = LXH.Colors.Text,
+        TextSize = 17,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, topbar)
+
+    Interface.Title = title
+
+    -- Botão minimizar
+
+    local minimize = LXH:Create("TextButton", {
+        Name = "Minimize",
+        Size = UDim2.fromOffset(34, 30),
+        Position = UDim2.new(1, -78, 0.5, -15),
+        BackgroundColor3 = LXH.Colors.Element,
+        Text = "—",
+        TextColor3 = LXH.Colors.Text,
+        TextSize = 17,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false
+    }, topbar)
+
+    LXH:Round(minimize, 6)
+
+    -- Botão fechar
+
+    local close = LXH:Create("TextButton", {
+        Name = "Close",
+        Size = UDim2.fromOffset(34, 30),
+        Position = UDim2.new(1, -38, 0.5, -15),
+        BackgroundColor3 = LXH.Colors.Element,
+        Text = "×",
+        TextColor3 = LXH.Colors.Red,
+        TextSize = 20,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false
+    }, topbar)
+
+    LXH:Round(close, 6)
+
+    -- Barra lateral
+
+    local sidebar = LXH:Create("Frame", {
+        Name = "Sidebar",
+        Size = UDim2.new(0, 145, 1, -48),
+        Position = UDim2.fromOffset(0, 48),
+        BackgroundColor3 = LXH.Colors.Panel,
+        BorderSizePixel = 0
+    }, main)
+
+    Interface.Sidebar = sidebar
+
+    -- Área de conteúdo
+
+    local content = LXH:Create("Frame", {
+        Name = "Content",
+        Size = UDim2.new(1, -157, 1, -64),
+        Position = UDim2.fromOffset(153, 56),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0
+    }, main)
+
+    Interface.Content = content
+
+    -- Layout da barra lateral
+
+    local sidebarLayout = LXH:Create("UIListLayout", {
+        Padding = UDim.new(0, 7),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    }, sidebar)
+
+    local sidebarPadding = LXH:Create("UIPadding", {
+        PaddingTop = UDim.new(0, 12),
+        PaddingLeft = UDim.new(0, 10),
+        PaddingRight = UDim.new(0, 10)
+    }, sidebar)
+
+    -- Minimizar
+
+    LXH.Events:Connect(minimize.MouseButton1Click, function()
+        LXH.State.Minimized = not LXH.State.Minimized
+
+        sidebar.Visible = not LXH.State.Minimized
+        content.Visible = not LXH.State.Minimized
+
+        local targetSize
+
+        if LXH.State.Minimized then
+            targetSize = UDim2.fromOffset(540, 48)
+        else
+            targetSize = UDim2.fromOffset(540, 380)
+        end
+
+        LXH:Tween(main, {
+            Size = targetSize
+        }, 0.2)
+    end)
+
+    -- Fechar
+
+    LXH.Events:Connect(close.MouseButton1Click, function()
+        LXH:Shutdown()
+    end)
+
+    return true
+end
+
+--==================================================
+-- 9. SISTEMA DE ABAS
+--==================================================
+
+function Interface:AddTab(name)
+    if LXH.State.Destroyed or not Interface.Main then
+        return nil
+    end
+
+    if Interface.Tabs[name] then
+        return Interface.Tabs[name]
+    end
+
+    local order = 0
+
+    for _ in pairs(Interface.Tabs) do
+        order = order + 1
+    end
+
+    local button = LXH:Create("TextButton", {
+        Name = name .. "Tab",
+        Size = UDim2.new(1, 0, 0, 36),
+        BackgroundColor3 = LXH.Colors.Panel,
+        Text = name,
+        TextColor3 = LXH.Colors.Muted,
+        TextSize = 13,
+        Font = Enum.Font.GothamMedium,
+        AutoButtonColor = false,
+        LayoutOrder = order + 1
+    }, Interface.Sidebar)
+
+    LXH:Round(button, 6)
+
+    local page = LXH:Create("ScrollingFrame", {
+        Name = name .. "Page",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = LXH:GetAccent(),
+        CanvasSize = UDim2.fromOffset(0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        Visible = false
+    }, Interface.Content)
+
+    LXH:Create("UIListLayout", {
+        Padding = UDim.new(0, 10),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    }, page)
+
+    LXH:Create("UIPadding", {
+        PaddingTop = UDim.new(0, 4),
+        PaddingBottom = UDim.new(0, 10),
+        PaddingLeft = UDim.new(0, 4),
+        PaddingRight = UDim.new(0, 4)
+    }, page)
+
+    local tab = {
+        Name = name,
+        Button = button,
+        Page = page
+    }
+
+    Interface.Tabs[name] = tab
+
+    LXH.Events:Connect(button.MouseButton1Click, function()
+        Interface:SelectTab(name)
+    end)
+
+    if not Interface.CurrentTab then
+        Interface:SelectTab(name)
+    end
+
+    return tab
+end
+
+function Interface:SelectTab(name)
+    local selected = self.Tabs[name]
+
+    if not selected then
+        return false
+    end
+
+    for tabName, tab in pairs(self.Tabs) do
+        local active = tabName == name
+
+        tab.Page.Visible = active
+
+        LXH:Tween(tab.Button, {
+            BackgroundColor3 = active
+                and LXH:GetAccent()
+                or LXH.Colors.Panel,
+
+            TextColor3 = active
+                and LXH.Colors.Text
+                or LXH.Colors.Muted
+        }, 0.15)
+    end
+
+    self.CurrentTab = name
+
+    return true
+end
+
+--==================================================
+-- 10. INICIALIZAÇÃO DA INTERFACE
+--==================================================
+
+LXH.Interface = Interface
+
+if Interface:Build() then
+    Interface:AddTab("Home")
+    Interface:AddTab("Player")
+    Interface:AddTab("Visual")
+    Interface:AddTab("Utility")
+    Interface:AddTab("Settings")
+
+    print("[LXH] Interface carregada.")
+else
+    warn("[LXH] Falha ao carregar interface.")
+end
+
+
+--==================================================
+-- 11. INICIALIZAÇÃO
 --==================================================
 
 LXH.State.Initialized = true

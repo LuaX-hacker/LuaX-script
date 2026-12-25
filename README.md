@@ -1,3 +1,3 @@
-# LuaX-script-3.0
+# LuaX-script
 
 Nothing important, just a bored hacker.
